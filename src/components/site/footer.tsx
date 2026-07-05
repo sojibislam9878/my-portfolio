@@ -50,7 +50,7 @@ export function Footer({
               </p>
             )}
 
-            <div className="mt-6 flex items-center gap-2">
+            <div className="mt-6 flex items-center gap-2" suppressHydrationWarning>
               {socialLinks.map((link) => {
                 const Icon = socialIconMap[link.platform]
                 return (
