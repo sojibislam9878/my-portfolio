@@ -12,22 +12,9 @@ import {
 
 import { Button } from "@/components/ui/button"
 import { Container } from "@/components/shared/container"
-import {
-  FacebookIcon,
-  GithubIcon,
-  LinkedinIcon,
-  TwitterIcon,
-} from "@/components/shared/social-icons"
+import { socialIconMap } from "@/components/shared/social-icons"
 import { cn } from "@/lib/utils"
 import type { Profile, SocialLink } from "@/generated/prisma/client"
-
-const socialIcons = {
-  GITHUB: GithubIcon,
-  LINKEDIN: LinkedinIcon,
-  TWITTER: TwitterIcon,
-  FACEBOOK: FacebookIcon,
-  OTHER: ArrowRight,
-} as const
 
 const container: Variants = {
   hidden: {},
@@ -148,7 +135,7 @@ export function Hero({
           {socialLinks.length > 0 && (
             <motion.div variants={item} className="mt-10 flex items-center gap-3">
               {socialLinks.map((link) => {
-                const Icon = socialIcons[link.platform]
+                const Icon = socialIconMap[link.platform]
                 return (
                   <a
                     key={link.id}

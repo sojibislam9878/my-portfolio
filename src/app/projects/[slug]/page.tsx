@@ -7,6 +7,7 @@ import { ArrowLeft, CheckCircle2, ExternalLink, Server } from "lucide-react"
 import { getProfile, getSocialLinks } from "@/features/profile/queries"
 import { getProjectBySlug, getProjectSlugs } from "@/features/projects/queries"
 import { getSettings } from "@/features/settings/queries"
+import { getHiddenSections } from "@/lib/nav-sections"
 
 import { Maintenance } from "@/components/site/maintenance"
 import { Navbar } from "@/components/site/navbar"
@@ -45,11 +46,12 @@ export default async function ProjectDetailPage({
   params: Promise<{ slug: string }>
 }) {
   const { slug } = await params
-  const [project, profile, socialLinks, settings] = await Promise.all([
+  const [project, profile, socialLinks, settings, hiddenSections] = await Promise.all([
     getProjectBySlug(slug),
     getProfile(),
     getSocialLinks(),
     getSettings(),
+    getHiddenSections(),
   ])
 
   if (settings?.maintenanceMode) {
@@ -61,7 +63,7 @@ export default async function ProjectDetailPage({
   return (
     <>
       <AuroraBackground />
-      <Navbar name={profile.name} />
+      <Navbar name={profile.name} hiddenSections={hiddenSections} />
       <main id="main-content" className="pt-28 pb-16">
         <Container className="max-w-4xl">
           <Button
@@ -204,7 +206,7 @@ export default async function ProjectDetailPage({
           </SpotlightCard>
         </Container>
       </main>
-      <Footer profile={profile} socialLinks={socialLinks} />
+      <Footer profile={profile} socialLinks={socialLinks} hiddenSections={hiddenSections} />
     </>
   )
 }

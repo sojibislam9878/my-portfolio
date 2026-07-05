@@ -10,14 +10,26 @@ import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
 import { ThemeToggle } from "@/components/shared/theme-toggle"
 import { Container } from "@/components/shared/container"
+import { ContactModal } from "@/components/site/contact-modal"
 import { navLinks } from "@/constants/site"
 import { cn } from "@/lib/utils"
 
-export function Navbar({ name }: { name: string }) {
+export function Navbar({
+  name,
+  hiddenSections = [],
+}: {
+  name: string
+  hiddenSections?: string[]
+}) {
   const [open, setOpen] = useState(false)
+  const [contactOpen, setContactOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
   const [activeSection, setActiveSection] = useState<string>("")
   const pathname = usePathname()
+
+  const links = navLinks.filter(
+    (link) => !link.section || !hiddenSections.includes(link.section)
+  )
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 12)
@@ -79,7 +91,7 @@ export function Navbar({ name }: { name: string }) {
         </Link>
 
         <nav className="glass hidden items-center gap-1 rounded-full px-2 py-1 md:flex">
-          {navLinks.map((link) => {
+          {links.map((link) => {
             const active = isActive(link)
             return (
               <Link
@@ -108,13 +120,13 @@ export function Navbar({ name }: { name: string }) {
 
         <div className="flex items-center gap-2">
           <ThemeToggle />
-          <Button
-            nativeButton={false}
-            render={<Link href="/contact" scroll={false} />}
-            className="bg-gradient-brand hidden rounded-full text-white shadow-md shadow-primary/25 transition-transform hover:scale-105 sm:inline-flex"
-          >
-            Hire Me
-          </Button>
+          <ContactModal
+            trigger={
+              <Button className="bg-gradient-brand hidden rounded-full text-white shadow-md shadow-primary/25 transition-transform hover:scale-105 sm:inline-flex">
+                Contact Me
+              </Button>
+            }
+          />
 
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger
@@ -132,7 +144,7 @@ export function Navbar({ name }: { name: string }) {
             <SheetContent side="right" className="glass w-72">
               <SheetTitle className="sr-only">Navigation</SheetTitle>
               <nav className="mt-10 flex flex-col gap-2 px-4">
-                {navLinks.map((link) => (
+                {links.map((link) => (
                   <Link
                     key={link.href}
                     href={link.href}
@@ -144,18 +156,21 @@ export function Navbar({ name }: { name: string }) {
                   </Link>
                 ))}
                 <Button
-                  nativeButton={false}
-                  render={<Link href="/contact" scroll={false} />}
-                  onClick={() => setOpen(false)}
+                  onClick={() => {
+                    setOpen(false)
+                    setContactOpen(true)
+                  }}
                   className="bg-gradient-brand mt-4 rounded-full text-white"
                 >
-                  Hire Me
+                  Contact Me
                 </Button>
               </nav>
             </SheetContent>
           </Sheet>
         </div>
       </Container>
+
+      <ContactModal open={contactOpen} onOpenChange={setContactOpen} />
     </motion.header>
   )
 }

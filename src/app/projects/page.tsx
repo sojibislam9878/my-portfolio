@@ -5,6 +5,7 @@ import { ArrowLeft } from "lucide-react"
 import { getProfile, getSocialLinks } from "@/features/profile/queries"
 import { getProjects } from "@/features/projects/queries"
 import { getSettings } from "@/features/settings/queries"
+import { getHiddenSections } from "@/lib/nav-sections"
 
 import { Maintenance } from "@/components/site/maintenance"
 import { Navbar } from "@/components/site/navbar"
@@ -21,11 +22,12 @@ export const metadata: Metadata = {
 }
 
 export default async function ProjectsPage() {
-  const [projects, profile, socialLinks, settings] = await Promise.all([
+  const [projects, profile, socialLinks, settings, hiddenSections] = await Promise.all([
     getProjects(),
     getProfile(),
     getSocialLinks(),
     getSettings(),
+    getHiddenSections(),
   ])
 
   if (settings?.maintenanceMode) {
@@ -43,7 +45,7 @@ export default async function ProjectsPage() {
   return (
     <>
       <AuroraBackground />
-      <Navbar name={profile.name} />
+      <Navbar name={profile.name} hiddenSections={hiddenSections} />
       <main id="main-content" className="pt-28 pb-20">
         <Container>
           <Button
@@ -67,7 +69,7 @@ export default async function ProjectsPage() {
           </div>
         </Container>
       </main>
-      <Footer profile={profile} socialLinks={socialLinks} />
+      <Footer profile={profile} socialLinks={socialLinks} hiddenSections={hiddenSections} />
     </>
   )
 }

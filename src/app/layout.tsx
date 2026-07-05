@@ -6,6 +6,7 @@ import { SpeedInsights } from "@vercel/speed-insights/next"
 import { ThemeProvider } from "@/components/shared/theme-provider"
 import { ScrollProgress } from "@/components/shared/scroll-progress"
 import { BackToTop } from "@/components/shared/back-to-top"
+import { CustomCursor } from "@/components/shared/custom-cursor"
 import { SkipToContent } from "@/components/shared/skip-to-content"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { Toaster } from "@/components/ui/sonner"
@@ -87,11 +88,12 @@ export default async function RootLayout({
         )}
         <ThemeProvider
           attribute="class"
-          defaultTheme="dark"
+          defaultTheme="system"
           enableSystem
           disableTransitionOnChange
         >
           <TooltipProvider delay={200}>
+            <CustomCursor />
             <ScrollProgress />
             {children}
             <BackToTop />

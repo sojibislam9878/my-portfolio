@@ -1,7 +1,17 @@
 import { z } from "zod"
 
 export const socialLinkFormSchema = z.object({
-  platform: z.enum(["GITHUB", "LINKEDIN", "TWITTER", "FACEBOOK", "OTHER"]),
+  platform: z.enum([
+    "GITHUB",
+    "LINKEDIN",
+    "TWITTER",
+    "FACEBOOK",
+    "INSTAGRAM",
+    "YOUTUBE",
+    "DRIBBBLE",
+    "WEBSITE",
+    "OTHER",
+  ]),
   url: z.url("Enter a valid URL"),
   order: z.number().int().min(0),
 })

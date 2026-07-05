@@ -2,30 +2,23 @@ import Link from "next/link"
 import { ArrowUpRight, Mail, MapPin, Phone } from "lucide-react"
 
 import { Container } from "@/components/shared/container"
-import {
-  FacebookIcon,
-  GithubIcon,
-  LinkedinIcon,
-  TwitterIcon,
-} from "@/components/shared/social-icons"
+import { socialIconMap } from "@/components/shared/social-icons"
 import { navLinks } from "@/constants/site"
 import type { Profile, SocialLink } from "@/generated/prisma/client"
-
-const socialIcons = {
-  GITHUB: GithubIcon,
-  LINKEDIN: LinkedinIcon,
-  TWITTER: TwitterIcon,
-  FACEBOOK: FacebookIcon,
-  OTHER: null,
-} as const
 
 export function Footer({
   profile,
   socialLinks,
+  hiddenSections = [],
 }: {
   profile: Profile
   socialLinks: SocialLink[]
+  hiddenSections?: string[]
 }) {
+  const links = navLinks.filter(
+    (link) => !link.section || !hiddenSections.includes(link.section)
+  )
+
   const contactItems = [
     { icon: Mail, label: profile.email, href: `mailto:${profile.email}` },
     profile.phone && {
@@ -59,8 +52,7 @@ export function Footer({
 
             <div className="mt-6 flex items-center gap-2">
               {socialLinks.map((link) => {
-                const Icon = socialIcons[link.platform]
-                if (!Icon) return null
+                const Icon = socialIconMap[link.platform]
                 return (
                   <a
                     key={link.id}
@@ -81,7 +73,7 @@ export function Footer({
           <div className="lg:col-span-3">
             <h3 className="text-sm font-semibold tracking-wider uppercase">Explore</h3>
             <nav className="mt-4 flex flex-col gap-2.5">
-              {navLinks.map((link) => (
+              {links.map((link) => (
                 <Link
                   key={link.href}
                   href={link.href}

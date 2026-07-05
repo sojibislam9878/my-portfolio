@@ -33,7 +33,17 @@ import {
 } from "@/features/profile/schema"
 import type { SocialLink } from "@/generated/prisma/client"
 
-const platforms = ["GITHUB", "LINKEDIN", "TWITTER", "FACEBOOK", "OTHER"] as const
+const platforms = [
+  "GITHUB",
+  "LINKEDIN",
+  "TWITTER",
+  "FACEBOOK",
+  "INSTAGRAM",
+  "YOUTUBE",
+  "DRIBBBLE",
+  "WEBSITE",
+  "OTHER",
+] as const
 
 export function SocialLinkForm({
   link,

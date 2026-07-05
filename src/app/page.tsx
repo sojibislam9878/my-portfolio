@@ -56,15 +56,26 @@ export default async function HomePage() {
   }
 
   const allSkills = skillGroups.flatMap((group) => group.skills)
-  const highlightSkills = allSkills.map((s) => s.name)
+  // Float the most representative skills first in the hero.
+  const preferred = ["React", "TypeScript", "Next.js", "Node.js", "MongoDB"]
+  const highlightSkills = [
+    ...allSkills.filter((s) => preferred.includes(s.name)),
+    ...allSkills.filter((s) => !preferred.includes(s.name)),
+  ].map((s) => s.name)
   const homeProjectsLimit = settings?.homeProjectsLimit ?? 3
   const homeProjects = projects.slice(0, homeProjectsLimit)
+
+  const hiddenSections = [
+    experiences.length === 0 ? "experience" : null,
+    educations.length === 0 ? "education" : null,
+    certificates.length === 0 ? "certificates" : null,
+  ].filter(Boolean) as string[]
 
   return (
     <>
       <SectionScroller />
       <AuroraBackground />
-      <Navbar name={profile.name} />
+      <Navbar name={profile.name} hiddenSections={hiddenSections} />
       <main id="main-content">
         <Hero profile={profile} socialLinks={socialLinks} highlightSkills={highlightSkills} />
         <About profile={profile} skillCount={allSkills.length} />
@@ -75,7 +86,7 @@ export default async function HomePage() {
         <Certificates items={certificates} />
         <Contact profile={profile} />
       </main>
-      <Footer profile={profile} socialLinks={socialLinks} />
+      <Footer profile={profile} socialLinks={socialLinks} hiddenSections={hiddenSections} />
     </>
   )
 }

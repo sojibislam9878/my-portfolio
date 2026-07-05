@@ -30,7 +30,7 @@ async function seedProfile() {
     create: {
       id: "singleton-profile",
       name: "Merajul Islam Sojib",
-      title: "Front-End Developer",
+      title: "Software Developer",
       tagline: "I design and code beautifully simple things, and I love what I do.",
       bio: [
         "My journey into web development began with a simple curiosity about how the websites I used every day were actually built — and that curiosity quickly grew into a career. What started with a bit of HTML and CSS turned into building real, interactive applications with JavaScript, React, and Node.js.",
@@ -239,9 +239,9 @@ async function seedSettings() {
     where: { id: "singleton-settings" },
     create: {
       id: "singleton-settings",
-      siteTitle: "Merajul Islam Sojib — Front-End Developer",
+      siteTitle: "Merajul Islam Sojib — Software Developer",
       siteDescription:
-        "Portfolio of Merajul Islam Sojib, a front-end developer building fast, accessible, and polished web applications.",
+        "Portfolio of Merajul Islam Sojib, a software developer building fast, accessible, and polished web applications.",
     },
     update: {},
   })

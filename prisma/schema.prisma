@@ -83,6 +83,10 @@ enum SocialPlatform {
   LINKEDIN
   TWITTER
   FACEBOOK
+  INSTAGRAM
+  YOUTUBE
+  DRIBBBLE
+  WEBSITE
   OTHER
 }
 

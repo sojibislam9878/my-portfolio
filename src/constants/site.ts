@@ -1,8 +1,8 @@
 export const siteConfig = {
   name: "Merajul Islam Sojib",
-  title: "Merajul Islam Sojib — Front-End Developer",
+  title: "Merajul Islam Sojib — Software Developer",
   description:
-    "Portfolio of Merajul Islam Sojib, a front-end developer building fast, accessible, and polished web applications.",
+    "Portfolio of Merajul Islam Sojib, a software developer building fast, accessible, and polished web applications.",
   url: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
 } as const
 

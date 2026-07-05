@@ -51,6 +51,22 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid folder" }, { status: 400 })
   }
 
-  const url = await uploadFile(file, folder)
-  return NextResponse.json({ url })
+  if (!process.env.BLOB_READ_WRITE_TOKEN) {
+    return NextResponse.json(
+      {
+        error:
+          "File storage is not configured. Set BLOB_READ_WRITE_TOKEN (Vercel Blob) in your environment.",
+      },
+      { status: 500 }
+    )
+  }
+
+  try {
+    const url = await uploadFile(file, folder)
+    return NextResponse.json({ url })
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Upload failed"
+    return NextResponse.json({ error: message }, { status: 500 })
+  }
 }
+
