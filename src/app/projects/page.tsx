@@ -21,6 +21,8 @@ export const metadata: Metadata = {
   description: "The full collection of projects I've designed and built.",
 }
 
+export const dynamic = "force-dynamic"
+
 export default async function ProjectsPage() {
   const [projects, profile, socialLinks, settings, hiddenSections] = await Promise.all([
     getProjects(),

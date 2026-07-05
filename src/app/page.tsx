@@ -20,6 +20,10 @@ import { Certificates } from "@/components/site/certificates"
 import { Contact } from "@/components/site/contact"
 import { Footer } from "@/components/site/footer"
 
+// Content is database-driven and editable from the admin dashboard, so render
+// on demand (also keeps the build from needing a DB connection).
+export const dynamic = "force-dynamic"
+
 export default async function HomePage() {
   const [
     profile,

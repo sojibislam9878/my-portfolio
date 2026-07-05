@@ -19,9 +19,16 @@ import { GithubIcon } from "@/components/shared/social-icons"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 
+// Rendered on demand so the build never needs a database connection.
+export const dynamic = "force-dynamic"
+
 export async function generateStaticParams() {
-  const projects = await getProjectSlugs()
-  return projects.map((project) => ({ slug: project.slug }))
+  try {
+    const projects = await getProjectSlugs()
+    return projects.map((project) => ({ slug: project.slug }))
+  } catch {
+    return []
+  }
 }
 
 export async function generateMetadata({
