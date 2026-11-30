@@ -173,7 +173,7 @@ export function Chamber({ envRef }: { envRef: RefObject<SceneEnv> }) {
     }
     if (glass.current) glass.current.scale.set(1, Math.max(0.001, glassK), 1)
     if (cap.current) {
-      cap.current.position.y = TOP + (1 - capK) * 1.6
+      cap.current.position.y = TOP + (1 - capK) * 0.7
       cap.current.visible = capK > 0.001
     }
     if (liquid.current) liquid.current.scale.set(1, Math.max(0.001, fillK), 1)

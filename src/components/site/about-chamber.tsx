@@ -24,15 +24,15 @@ export function AboutChamber({ facts }: { facts: ChamberFact[] }) {
     <div
       data-avatar-stage=""
       data-arrived="false"
-      className="group mt-14 grid items-center gap-6 lg:grid-cols-[1fr_minmax(15rem,20rem)_1fr]"
+      className="group mt-14 grid items-center gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-[1fr_minmax(15rem,20rem)_1fr] lg:gap-6"
     >
-      <Column facts={left} side="left" className="order-2 lg:order-1" />
+      <Column facts={left} side="left" className="lg:order-1" />
       <div
         data-avatar-pod=""
         aria-hidden
-        className="order-1 mx-auto h-[26rem] w-full max-w-[20rem] sm:h-[30rem] lg:order-2"
+        className="order-1 mx-auto h-[21rem] w-full max-w-[16rem] sm:col-span-2 sm:h-[26rem] sm:max-w-[20rem] lg:order-2 lg:col-span-1 lg:h-[30rem]"
       />
-      <Column facts={right} side="right" className="order-3" />
+      <Column facts={right} side="right" className="lg:order-3" />
     </div>
   )
 }
@@ -49,7 +49,8 @@ function Column({
   return (
     <ul
       className={cn(
-        "grid gap-5 sm:grid-cols-2 lg:grid-cols-1 lg:gap-16",
+        // below lg the two lists dissolve so all labels share one even grid
+        "contents lg:grid lg:grid-cols-1 lg:gap-16",
         side === "left" ? "lg:justify-items-end" : "lg:justify-items-start",
         className
       )}
@@ -60,7 +61,7 @@ function Column({
           data-callout={fact.anchor}
           style={{ transitionDelay: `${150 + index * 180}ms` }}
           className={cn(
-            "glass w-full max-w-[16rem] translate-y-3 rounded-2xl px-5 py-4 opacity-0 transition-all duration-700",
+            "glass order-2 w-full translate-y-3 rounded-2xl px-5 py-4 opacity-0 transition-all duration-700 lg:order-none lg:max-w-[16rem]",
             "group-data-[arrived=true]:translate-y-0 group-data-[arrived=true]:opacity-100",
             side === "left" ? "lg:text-right" : "lg:text-left"
           )}

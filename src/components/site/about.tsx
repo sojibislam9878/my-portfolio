@@ -55,7 +55,7 @@ export function About({ profile, skillCount }: { profile: Profile; skillCount: n
   ]
 
   return (
-    <section id="about" className="py-28">
+    <section id="about" className="py-20 sm:py-28">
       <Container>
         <SectionHeading
           eyebrow="About Me"
@@ -65,12 +65,12 @@ export function About({ profile, skillCount }: { profile: Profile; skillCount: n
 
         <AboutChamber facts={facts} />
 
-        <div className="mt-14 grid gap-8 lg:grid-cols-[1.4fr_1fr]">
+        <div className="mt-10 grid gap-6 sm:mt-14 sm:gap-8 lg:grid-cols-[1.4fr_1fr]">
           {/* narrative */}
           <AnimatedSection>
             <SpotlightCard className="h-full">
-              <div className="flex h-full flex-col gap-5 p-8 sm:p-10">
-                <p className="text-foreground text-xl leading-relaxed font-medium text-balance">
+              <div className="flex h-full flex-col gap-5 p-6 sm:p-10">
+                <p className="text-foreground text-lg leading-relaxed font-medium text-balance sm:text-xl">
                   {lead}
                 </p>
                 {rest.map((paragraph, index) => (
@@ -91,9 +91,9 @@ export function About({ profile, skillCount }: { profile: Profile; skillCount: n
                   )}
                   <a
                     href={`mailto:${profile.email}`}
-                    className="hover:text-primary flex items-center gap-2 transition-colors"
+                    className="hover:text-primary flex min-w-0 items-center gap-2 break-all transition-colors"
                   >
-                    <Mail className="text-primary size-4" />
+                    <Mail className="text-primary size-4 shrink-0" />
                     {profile.email}
                   </a>
                 </div>
@@ -104,16 +104,16 @@ export function About({ profile, skillCount }: { profile: Profile; skillCount: n
           {/* stats + highlights */}
           <div className="flex flex-col gap-8">
             <AnimatedSection delay={0.1}>
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-3 gap-2 sm:gap-3">
                 {stats.map((stat) => (
                   <div
                     key={stat.label}
-                    className="glass flex flex-col items-center rounded-2xl p-4 text-center"
+                    className="glass flex flex-col items-center rounded-2xl px-2 py-3 text-center sm:p-4"
                   >
-                    <span className="text-gradient-brand text-3xl font-black">
+                    <span className="text-gradient-brand text-2xl font-black sm:text-3xl">
                       <AnimatedCounter to={stat.value} suffix={stat.suffix} />
                     </span>
-                    <span className="text-muted-foreground mt-1 text-xs">
+                    <span className="text-muted-foreground mt-1 text-[11px] leading-tight sm:text-xs">
                       {stat.label}
                     </span>
                   </div>
