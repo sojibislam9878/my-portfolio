@@ -5,6 +5,7 @@ import { SectionHeading } from "@/components/shared/section-heading"
 import { AnimatedSection } from "@/components/shared/animated-section"
 import { AnimatedCounter } from "@/components/shared/animated-counter"
 import { SpotlightCard } from "@/components/shared/spotlight-card"
+import { AboutChamber, type ChamberFact } from "@/components/site/about-chamber"
 import type { Profile } from "@/generated/prisma/client"
 
 const highlights = [
@@ -32,13 +33,7 @@ const highlights = [
 
 const learning = ["TypeScript", "Prisma", "SQL"]
 
-export function About({
-  profile,
-  skillCount,
-}: {
-  profile: Profile
-  skillCount: number
-}) {
+export function About({ profile, skillCount }: { profile: Profile; skillCount: number }) {
   const paragraphs = profile.bio.split("\n\n").filter(Boolean)
   const [lead, ...rest] = paragraphs
 
@@ -46,6 +41,17 @@ export function About({
     { value: 1.5, suffix: "+", label: "Years Experience" },
     { value: 3, suffix: "+", label: "Plugins Maintained" },
     { value: skillCount, suffix: "+", label: "Technologies" },
+  ]
+
+  // What the leader lines from the floating avatar point at.
+  const facts: ChamberFact[] = [
+    { anchor: "head", label: "Mindset", value: profile.title },
+    { anchor: "handRight", label: "Experience", value: `${stats[0].value}+ years` },
+    { anchor: "chest", label: "Toolbox", value: `${skillCount}+ technologies` },
+    { anchor: "handLeft", label: "Maintaining", value: `${stats[1].value}+ plugins` },
+    ...(profile.location
+      ? [{ anchor: "feet" as const, label: "Based in", value: profile.location }]
+      : []),
   ]
 
   return (
@@ -56,6 +62,8 @@ export function About({
           title="Turning ideas into interfaces"
           description="A little about who I am, how I got here, and what I care about when I build."
         />
+
+        <AboutChamber facts={facts} />
 
         <div className="mt-14 grid gap-8 lg:grid-cols-[1.4fr_1fr]">
           {/* narrative */}
@@ -105,7 +113,9 @@ export function About({
                     <span className="text-gradient-brand text-3xl font-black">
                       <AnimatedCounter to={stat.value} suffix={stat.suffix} />
                     </span>
-                    <span className="text-muted-foreground mt-1 text-xs">{stat.label}</span>
+                    <span className="text-muted-foreground mt-1 text-xs">
+                      {stat.label}
+                    </span>
                   </div>
                 ))}
               </div>
@@ -133,8 +143,8 @@ export function About({
                   ))}
                 </div>
                 <p className="text-muted-foreground mt-3 text-sm leading-relaxed">
-                  Leveling up toward my goal of becoming a professional, full-stack software
-                  developer.
+                  Leveling up toward my goal of becoming a professional, full-stack
+                  software developer.
                 </p>
               </div>
             </AnimatedSection>

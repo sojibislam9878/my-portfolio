@@ -9,6 +9,8 @@ import {
   BENCH,
   SPOTS,
   angleDelta,
+  CALLOUT_ANCHORS,
+  ISLAND_RADIUS,
   setSceneHover,
   type SceneEnv,
   type SpotName,
@@ -204,6 +206,43 @@ const scratch = {
   head: new THREE.Vector3(),
   bubble: new THREE.Vector3(),
   look: { yaw: 0, pitch: 0 },
+  // world placement
+  pos: new THREE.Vector3(),
+  quat: new THREE.Quaternion(),
+  scale: new THREE.Vector3(),
+  islandPos: new THREE.Vector3(),
+  islandQuat: new THREE.Quaternion(),
+  islandScale: new THREE.Vector3(),
+  yawQuat: new THREE.Quaternion(),
+  tumble: new THREE.Quaternion(),
+  euler: new THREE.Euler(),
+  up: new THREE.Vector3(0, 1, 0),
+  a: new THREE.Vector3(),
+  c1: new THREE.Vector3(),
+  c2: new THREE.Vector3(),
+  b: new THREE.Vector3(),
+  p: new THREE.Vector3(),
+  q: new THREE.Vector3(),
+}
+
+const smooth = (x: number, a: number, b: number) => THREE.MathUtils.smoothstep(x, a, b)
+
+/** Cubic Bézier point. */
+function bezier(
+  out: THREE.Vector3,
+  a: THREE.Vector3,
+  b: THREE.Vector3,
+  c: THREE.Vector3,
+  d: THREE.Vector3,
+  t: number
+) {
+  const u = 1 - t
+  return out
+    .copy(a)
+    .multiplyScalar(u * u * u)
+    .addScaledVector(b, 3 * u * u * t)
+    .addScaledVector(c, 3 * u * t * t)
+    .addScaledVector(d, t * t * t)
 }
 
 export function Character({
@@ -235,6 +274,8 @@ export function Character({
   /* ------------------------------ Speech bubble ----------------------------- */
 
   const clicks = useRef(0)
+  const wasArrived = useRef(false)
+  const lastArrivalLine = useRef(-Infinity)
 
   useEffect(() => {
     const greet = setTimeout(() => {
@@ -267,7 +308,9 @@ export function Character({
     if (!root.current) return
     const J = (joints.current ??= collectJoints(root.current))
     const T = target.current
-    const reduced = envRef.current.reducedMotion
+    const env = envRef.current
+    const reduced = env.reducedMotion
+    const away = env.fall > 0.001
 
     /* ---------- Behaviour ---------- */
     const waving = b.waveLeft > 0
@@ -275,7 +318,9 @@ export function Character({
     b.stepTime += dt
 
     let moving = false
-    if (b.walking) {
+    if (away) {
+      // Off the island: the routine pauses where it was.
+    } else if (b.walking) {
       if (!waving) {
         const dx = b.walkTarget.x - b.pos.x
         const dz = b.walkTarget.z - b.pos.z
@@ -309,10 +354,7 @@ export function Character({
     // Face the visitor while waving (only when standing).
     let yawGoal = b.yawTarget
     if (waving && b.posture === "stand") {
-      yawGoal = Math.atan2(
-        state.camera.position.x - b.pos.x,
-        state.camera.position.z - b.pos.z
-      )
+      yawGoal = 0
     }
     b.yaw += angleDelta(b.yaw, yawGoal) * (1 - Math.exp(-6 * dt))
 
@@ -339,9 +381,11 @@ export function Character({
     if ((pointerFresh || hovered.current) && head) {
       scratch.ndc.set(envRef.current.pointer.x, envRef.current.pointer.y)
       scratch.raycaster.setFromCamera(scratch.ndc, state.camera)
+      head.getWorldPosition(scratch.head)
+      const worldScale = root.current.scale.x
+      scratch.head.y += HEAD_CENTER * worldScale
+      scratch.plane.constant = -(scratch.head.z + 1.4 * worldScale)
       if (scratch.raycaster.ray.intersectPlane(scratch.plane, scratch.hit)) {
-        head.getWorldPosition(scratch.head)
-        scratch.head.y += HEAD_CENTER
         const dx = scratch.hit.x - scratch.head.x
         const dy = scratch.hit.y - scratch.head.y
         const dz = scratch.hit.z - scratch.head.z
@@ -439,6 +483,44 @@ export function Character({
       }
     }
 
+    // Falling (arms up, legs kicking) then floating curled up in the chamber.
+    if (env.fall > 0.02) {
+      for (const joint of JOINTS) {
+        const r = T.rot[joint]
+        r[0] = r[1] = r[2] = 0
+      }
+      T.hipsY = 0
+      if (env.fall < 0.86) {
+        const k = reduced ? 0 : Math.sin(t * 9)
+        T.rot.spine = [-0.12, 0, 0]
+        T.rot.shoulderL = [-0.2, 0, 2.0 + 0.25 * k]
+        T.rot.shoulderR = [-0.2, 0, -2.0 + 0.25 * k]
+        T.rot.elbowL = [-0.5, 0, 0]
+        T.rot.elbowR = [-0.5, 0, 0]
+        T.rot.thighL = [-0.55 + 0.45 * k, 0, 0.12]
+        T.rot.thighR = [-0.55 - 0.45 * k, 0, -0.12]
+        T.rot.kneeL = [0.9, 0, 0]
+        T.rot.kneeR = [0.9, 0, 0]
+        T.smile = 1
+        T.brow = 1
+      } else {
+        // embryo-like float: gently curled, breathing, arms drifting
+        const drift = reduced ? 0 : Math.sin(t * 0.9)
+        T.rot.spine = [0.22 + breathe * 0.03, 0, 0]
+        T.rot.thighL = [-0.95 + drift * 0.08, 0, 0.12]
+        T.rot.thighR = [-0.95 - drift * 0.08, 0, -0.12]
+        T.rot.kneeL = [1.35, 0, 0]
+        T.rot.kneeR = [1.35, 0, 0]
+        T.rot.footL = [0.25, 0, 0]
+        T.rot.footR = [0.25, 0, 0]
+        T.rot.shoulderL = [-0.45 + drift * 0.1, 0, 0.3]
+        T.rot.shoulderR = [-0.45 - drift * 0.1, 0, -0.3]
+        T.rot.elbowL = [-0.8, 0, 0]
+        T.rot.elbowR = [-0.8, 0, 0]
+        lookPitch = lookPitch * 0.5 + 0.12
+      }
+    }
+
     // Head, neck and eyes share the look direction.
     T.rot.neck = [lookPitch * 0.35, lookYaw * 0.35, 0]
     T.rot.head = [lookPitch * 0.65, lookYaw * 0.55, -lookYaw * 0.06]
@@ -475,15 +557,105 @@ export function Character({
     C.brow = THREE.MathUtils.damp(C.brow, T.brow, 8, dt)
 
     J.hips?.position.setY(HIP_HEIGHT + C.hipsY)
-    if (root.current) {
-      root.current.position.copy(b.pos)
-      root.current.rotation.y = b.yaw
+
+    // On the island: island transform x local (pos, yaw).
+    env.islandMatrix.decompose(scratch.islandPos, scratch.islandQuat, scratch.islandScale)
+    const si = scratch.islandScale.x
+    scratch.yawQuat.setFromAxisAngle(scratch.up, b.yaw)
+    scratch.a
+      .copy(b.pos)
+      .multiplyScalar(si)
+      .applyQuaternion(scratch.islandQuat)
+      .add(scratch.islandPos)
+    const node = root.current
+    if (env.fall <= 0.001) {
+      node.position.copy(scratch.a)
+      node.quaternion.copy(scratch.islandQuat).multiply(scratch.yawQuat)
+      node.scale.setScalar(si)
+    } else {
+      // Fall: hop off the island, tumble down, settle into the chamber.
+      const sp = env.pod.scale
+      const tt = smooth(env.fall, 0.02, 0.9)
+      scratch.b.copy(env.pod.center)
+      scratch.b.y -= HIP_HEIGHT * sp
+      // Jump up and sideways past the island's rim (island space), toward the
+      // chamber, so he drops beside the island instead of through it.
+      const side = Math.sign(scratch.b.x - scratch.a.x) || -1
+      scratch.c1
+        .set(side * (ISLAND_RADIUS + 1.8), 2.3, 0.9)
+        .applyMatrix4(env.islandMatrix)
+      scratch.c2.set(scratch.b.x, scratch.b.y + 2.4 * sp, scratch.b.z + 0.6 * si)
+      bezier(scratch.pos, scratch.a, scratch.c1, scratch.c2, scratch.b, tt)
+
+      // bob and sway once floating
+      const floatK = smooth(env.fall, 0.86, 1)
+      const bob = reduced ? 0 : Math.sin(t * 1.2)
+      scratch.pos.y += bob * 0.07 * sp * floatK
+
+      const settle = smooth(tt, 0, 0.35)
+      scratch.quat.copy(scratch.islandQuat).multiply(scratch.yawQuat)
+      scratch.quat.slerp(scratch.tumble.identity(), settle)
+      scratch.euler.set(
+        Math.sin(Math.PI * tt) * 0.5,
+        tt * Math.PI * 2 + (reduced ? 0 : Math.sin(t * 0.5) * 0.3 * floatK),
+        Math.sin(Math.PI * 2 * tt) * 0.25 + bob * 0.04 * floatK
+      )
+      scratch.tumble.setFromEuler(scratch.euler)
+      scratch.quat.multiply(scratch.tumble)
+
+      node.position.copy(scratch.pos)
+      node.quaternion.copy(scratch.quat)
+      node.scale.setScalar(THREE.MathUtils.lerp(si, sp, tt))
     }
+    node.updateMatrixWorld(true)
+
+    // Screen points for the About callouts.
+    const ws = node.scale.x
+    const project = (v: THREE.Vector3, out: { x: number; y: number }) => {
+      v.project(state.camera)
+      out.x = (v.x * 0.5 + 0.5) * state.size.width
+      out.y = (-v.y * 0.5 + 0.5) * state.size.height
+    }
+    if (env.fall > 0.9) {
+      for (const anchor of CALLOUT_ANCHORS) {
+        const p = scratch.p
+        if (anchor === "head" && J.head) {
+          J.head.getWorldPosition(p)
+          p.y += HEAD_CENTER * ws
+        } else if (anchor === "chest" && J.spine) {
+          J.spine.getWorldPosition(p)
+          p.y += 0.32 * ws
+        } else if (
+          (anchor === "handLeft" || anchor === "handRight") &&
+          J.elbowL &&
+          J.elbowR
+        ) {
+          // screen left is the avatar's right hand
+          const elbow = anchor === "handLeft" ? J.elbowL : J.elbowR
+          const shoulder = anchor === "handLeft" ? J.shoulderL : J.shoulderR
+          elbow.getWorldPosition(p)
+          shoulder?.getWorldPosition(scratch.q)
+          p.addScaledVector(scratch.q.subVectors(p, scratch.q).normalize(), 0.42 * ws)
+        } else if (anchor === "feet" && J.footL && J.footR) {
+          J.footL.getWorldPosition(p)
+          J.footR.getWorldPosition(scratch.q)
+          p.add(scratch.q).multiplyScalar(0.5)
+        } else continue
+        project(p, env.anchors[anchor])
+      }
+    }
+
+    // A little line when he settles into the chamber.
+    if (env.arrived && !wasArrived.current && now - lastArrivalLine.current > 12) {
+      lastArrivalLine.current = now
+      speechRef.current?.say("Welcome to my thinking chamber 🧠", 3200)
+    }
+    wasArrived.current = env.arrived
     // Pin the DOM speech bubble just above the head.
     const bubble = bubbleRef.current
     if (bubble && head) {
       head.getWorldPosition(scratch.bubble)
-      scratch.bubble.y += AVATAR_HEAD_TOP + 0.1
+      scratch.bubble.y += (AVATAR_HEAD_TOP + 0.1) * root.current.scale.x
       scratch.bubble.project(state.camera)
       const x = (scratch.bubble.x * 0.5 + 0.5) * state.size.width
       const y = (-scratch.bubble.y * 0.5 + 0.5) * state.size.height

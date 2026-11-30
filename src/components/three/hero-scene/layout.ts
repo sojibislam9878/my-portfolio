@@ -30,14 +30,49 @@ export type SceneEnv = {
   /** Pointer in canvas NDC (can exceed ±1 when outside the canvas). */
   pointer: { x: number; y: number; lastMove: number }
   reducedMotion: boolean
+  /** Page elements the 3D layer follows (hero box, About stage + chamber box). */
+  dom: { hero: HTMLElement | null; stage: HTMLElement | null; pod: HTMLElement | null }
+  /** World transform of the island (follows the hero box on screen). */
+  islandMatrix: THREE.Matrix4
+  islandScale: number
+  /** Chamber centre (world) and size, following the About chamber box. */
+  pod: { center: THREE.Vector3; scale: number }
+  /** 0 = on the island, 1 = floating in the chamber (scroll driven). */
+  fall: number
+  /** True once the avatar has settled in the chamber (callouts show). */
+  arrived: boolean
+  /** Screen positions (px) of body parts the About callouts point at. */
+  anchors: Record<CalloutAnchor, { x: number; y: number }>
+}
+
+export const CALLOUT_ANCHORS = ["head", "chest", "handLeft", "handRight", "feet"] as const
+export type CalloutAnchor = (typeof CALLOUT_ANCHORS)[number]
+
+/** How the island was framed by the original hero camera. */
+export const ISLAND_VIEW = {
+  lookAt: new THREE.Vector3(0, 1.55, -0.2),
+  /** World width / height that must fit the hero box. */
+  fitWidth: ISLAND_RADIUS * 2 + 0.2,
+  fitHeight: 4.9,
+  /** Camera looked down at the island by this much (radians). */
+  pitch: 0.29,
 }
 
 export function createEnv(): SceneEnv {
+  const anchors = {} as SceneEnv["anchors"]
+  for (const a of CALLOUT_ANCHORS) anchors[a] = { x: -9999, y: -9999 }
   return {
     night: 0,
     lamp: 0,
     pointer: { x: 0, y: 0, lastMove: -Infinity },
     reducedMotion: false,
+    dom: { hero: null, stage: null, pod: null },
+    islandMatrix: new THREE.Matrix4(),
+    islandScale: 1,
+    pod: { center: new THREE.Vector3(0, -50, 0), scale: 1 },
+    fall: 0,
+    arrived: false,
+    anchors,
   }
 }
 
