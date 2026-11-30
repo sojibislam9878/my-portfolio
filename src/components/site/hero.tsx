@@ -3,18 +3,40 @@
 import Image from "next/image"
 import Link from "next/link"
 import { ArrowRight, Download, Sparkles } from "lucide-react"
-import {
-  motion,
-  useMotionTemplate,
-  useMotionValue,
-  type Variants,
-} from "framer-motion"
+import { motion, useMotionTemplate, useMotionValue, type Variants } from "framer-motion"
 
 import { Button } from "@/components/ui/button"
 import { Container } from "@/components/shared/container"
 import { socialIconMap } from "@/components/shared/social-icons"
+import { HeroScene } from "@/components/three/hero-scene"
 import { cn } from "@/lib/utils"
 import type { Profile, SocialLink } from "@/generated/prisma/client"
+
+/** Photo in a glowing ring: shown when the browser can't render the 3D scene. */
+function ProfileOrb({ profile }: { profile: Profile }) {
+  return (
+    <div className="relative aspect-square w-full max-w-[24rem]">
+      <div className="animate-spin-slow bg-gradient-brand absolute -inset-3 rounded-full opacity-70 blur-md" />
+      <div className="bg-background absolute inset-0 rounded-full" />
+      <div className="border-glass-border relative h-full w-full overflow-hidden rounded-full border">
+        {profile.photoUrl ? (
+          <Image
+            src={profile.photoUrl}
+            alt={profile.name}
+            fill
+            priority
+            className="object-cover"
+            sizes="(min-width: 1024px) 24rem, 20rem"
+          />
+        ) : (
+          <div className="bg-muted flex h-full w-full items-center justify-center text-7xl font-bold">
+            {profile.name.charAt(0)}
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
 
 const container: Variants = {
   hidden: {},
@@ -105,7 +127,7 @@ export function Hero({
               size="lg"
               nativeButton={false}
               render={<Link href="/projects" />}
-              className="bg-gradient-brand h-12 gap-2 rounded-full px-7 text-base font-semibold text-white shadow-lg shadow-primary/25 transition-transform hover:scale-[1.03] hover:shadow-primary/40"
+              className="bg-gradient-brand shadow-primary/25 hover:shadow-primary/40 h-12 gap-2 rounded-full px-7 text-base font-semibold text-white shadow-lg transition-transform hover:scale-[1.03]"
             >
               View My Work
               <ArrowRight className="size-4" />
@@ -143,7 +165,7 @@ export function Hero({
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={link.platform}
-                    className="glass hover:text-primary flex size-11 items-center justify-center rounded-full transition-all hover:-translate-y-1 hover:shadow-lg hover:shadow-primary/20"
+                    className="glass hover:text-primary hover:shadow-primary/20 flex size-11 items-center justify-center rounded-full transition-all hover:-translate-y-1 hover:shadow-lg"
                   >
                     <Icon className="size-5" />
                   </a>
@@ -157,37 +179,26 @@ export function Hero({
           initial={{ opacity: 0, scale: 0.9 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.7, ease: "easeOut", delay: 0.25 }}
-          className="relative mx-auto aspect-square w-full max-w-[24rem]"
+          className="relative mx-auto h-104 w-full max-w-136 sm:h-128 lg:h-152"
         >
-          {/* rotating conic gradient ring */}
-          <div className="animate-spin-slow bg-gradient-brand absolute -inset-3 rounded-full opacity-70 blur-md" />
-          <div className="bg-background absolute inset-0 rounded-full" />
-          <div className="border-glass-border relative h-full w-full overflow-hidden rounded-full border">
-            {profile.photoUrl ? (
-              <Image
-                src={profile.photoUrl}
-                alt={profile.name}
-                fill
-                priority
-                className="object-cover"
-                sizes="(min-width: 1024px) 24rem, 20rem"
-              />
-            ) : (
-              <div className="bg-muted flex h-full w-full items-center justify-center text-7xl font-bold">
-                {profile.name.charAt(0)}
+          <HeroScene
+            name={profile.name.trim().split(/\s+/).at(-1) ?? profile.name}
+            fallback={
+              <div className="flex h-full items-center justify-center">
+                <ProfileOrb profile={profile} />
               </div>
-            )}
-          </div>
+            }
+          />
 
           {/* floating skill pills */}
           {highlightSkills.slice(0, 3).map((skill, index) => (
             <motion.div
               key={skill}
               className={cn(
-                "glass absolute flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium shadow-lg",
-                index === 0 && "-top-2 -left-4",
-                index === 1 && "top-1/3 -right-6",
-                index === 2 && "-bottom-2 left-6"
+                "glass pointer-events-none absolute flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium shadow-lg",
+                index === 0 && "top-6 left-0",
+                index === 1 && "top-1/4 right-0",
+                index === 2 && "bottom-12 left-4"
               )}
               animate={{ y: [0, -12, 0] }}
               transition={{
