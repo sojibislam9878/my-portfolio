@@ -2,14 +2,13 @@
 
 import Image from "next/image"
 import Link from "next/link"
-import { ArrowRight, Download, Sparkles } from "lucide-react"
+import { ArrowRight, Download } from "lucide-react"
 import { motion, useMotionTemplate, useMotionValue, type Variants } from "framer-motion"
 
 import { Button } from "@/components/ui/button"
 import { Container } from "@/components/shared/container"
 import { socialIconMap } from "@/components/shared/social-icons"
 import { HeroScene } from "@/components/three/hero-scene"
-import { cn } from "@/lib/utils"
 import type { Profile, SocialLink } from "@/generated/prisma/client"
 
 /** Photo in a glowing ring: shown when the browser can't render the 3D scene. */
@@ -182,6 +181,7 @@ export function Hero({
           className="relative mx-auto h-104 w-full max-w-136 sm:h-128 lg:h-152"
         >
           <HeroScene
+            skills={highlightSkills.slice(0, 3)}
             name={profile.name.trim().split(/\s+/).at(-1) ?? profile.name}
             fallback={
               <div className="flex h-full items-center justify-center">
@@ -189,29 +189,6 @@ export function Hero({
               </div>
             }
           />
-
-          {/* floating skill pills */}
-          {highlightSkills.slice(0, 3).map((skill, index) => (
-            <motion.div
-              key={skill}
-              className={cn(
-                "glass pointer-events-none absolute flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium shadow-lg",
-                index === 0 && "top-6 left-0",
-                index === 1 && "top-1/4 right-0",
-                index === 2 && "bottom-12 left-4"
-              )}
-              animate={{ y: [0, -12, 0] }}
-              transition={{
-                duration: 5 + index,
-                repeat: Infinity,
-                ease: "easeInOut",
-                delay: index * 0.6,
-              }}
-            >
-              <Sparkles className="text-primary size-3.5" />
-              {skill}
-            </motion.div>
-          ))}
         </motion.div>
       </Container>
 

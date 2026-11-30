@@ -37,10 +37,12 @@ function supportsWebGL() {
  */
 export function HeroScene({
   name,
+  skills = [],
   fallback,
   className,
 }: {
   name: string
+  skills?: string[]
   fallback: ReactNode
   className?: string
 }) {
@@ -111,6 +113,7 @@ export function HeroScene({
           night={resolvedTheme === "dark"}
           active={visible}
           name={name}
+          skills={skills}
         />
       )}
       {webgl && <SpeechBubble anchorRef={bubbleRef} speechRef={speechRef} />}

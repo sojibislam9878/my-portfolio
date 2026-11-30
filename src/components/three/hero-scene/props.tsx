@@ -1,6 +1,6 @@
 "use client"
 
-import { useLayoutEffect, useMemo, useRef, type RefObject } from "react"
+import { useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from "react"
 import { useFrame, type ThreeEvent } from "@react-three/fiber"
 import * as THREE from "three"
 
@@ -204,20 +204,35 @@ export function Lamppost({
   glow: THREE.Texture
   onToggle: () => void
 }) {
-  const light = useRef<THREE.PointLight>(null)
+  const spot = useRef<THREE.SpotLight>(null)
+  const fill = useRef<THREE.PointLight>(null)
   const glass = useRef<THREE.MeshStandardMaterial>(null)
+  const bulb = useRef<THREE.MeshBasicMaterial>(null)
   const halo = useRef<THREE.SpriteMaterial>(null)
-  const pool = useRef<THREE.MeshBasicMaterial>(null)
+  const beam = useRef<THREE.MeshBasicMaterial>(null)
+  const target = useMemo(() => new THREE.Object3D(), [])
+  const beamFade = useMemo(() => createBeamTexture(), [])
+  useEffect(() => () => beamFade.dispose(), [beamFade])
 
   useFrame(() => {
     const l = envRef.current.lamp
-    if (light.current) {
-      light.current.intensity = l * 9
-      light.current.visible = l > 0.01
+    const night = envRef.current.night
+    if (spot.current) {
+      spot.current.intensity = l * (5 + night * 13)
+      spot.current.visible = l > 0.01
     }
-    if (glass.current) glass.current.emissiveIntensity = 0.15 + l * 2.6
-    if (halo.current) halo.current.opacity = l * (0.55 + envRef.current.night * 0.35)
-    if (pool.current) pool.current.opacity = l * (0.18 + envRef.current.night * 0.32)
+    if (fill.current) {
+      fill.current.intensity = l * (0.8 + night * 1.6)
+      fill.current.visible = l > 0.01
+    }
+    if (glass.current) {
+      // when lit, the warm glow should dominate over the (cool) scene lighting
+      glass.current.emissiveIntensity = 0.05 + l * (0.9 + night * 0.6)
+      glass.current.color.lerpColors(GLASS_OFF, GLASS_LIT, l * (0.4 + night * 0.6))
+    }
+    if (bulb.current) bulb.current.opacity = l
+    if (halo.current) halo.current.opacity = l * (0.6 + night * 0.3)
+    if (beam.current) beam.current.opacity = l * (0.03 + night * 0.12)
   })
 
   const iron = "#2a2e35"
@@ -232,20 +247,20 @@ export function Lamppost({
       {...hoverHandlers}
     >
       <mesh castShadow position={[0, 0.07, 0]}>
-        <cylinderGeometry args={[0.11, 0.15, 0.14, 8]} />
+        <cylinderGeometry args={[0.11, 0.15, 0.14, 16]} />
         <meshStandardMaterial color={iron} roughness={0.5} metalness={0.6} />
       </mesh>
       <mesh castShadow position={[0, 1.1, 0]}>
-        <cylinderGeometry args={[0.035, 0.05, 2.0, 10]} />
+        <cylinderGeometry args={[0.035, 0.05, 2.0, 16]} />
         <meshStandardMaterial color={iron} roughness={0.5} metalness={0.6} />
       </mesh>
       {[0.35, 2.06].map((y) => (
         <mesh key={y} position={[0, y, 0]}>
-          <torusGeometry args={[0.055, 0.018, 6, 14]} />
+          <torusGeometry args={[0.055, 0.018, 8, 20]} />
           <meshStandardMaterial color={iron} roughness={0.5} metalness={0.6} />
         </mesh>
       ))}
-      {/* lantern */}
+      {/* lantern: frame, glowing glass, bulb, cap */}
       <mesh position={[0, 2.12, 0]}>
         <cylinderGeometry args={[0.09, 0.07, 0.05, 6]} />
         <meshStandardMaterial color={iron} roughness={0.5} metalness={0.6} />
@@ -254,12 +269,23 @@ export function Lamppost({
         <cylinderGeometry args={[0.13, 0.09, 0.25, 6]} />
         <meshStandardMaterial
           ref={glass}
-          color="#fff1d0"
-          emissive="#ffb54d"
-          emissiveIntensity={0.15}
-          roughness={0.2}
+          color="#ffe2a8"
+          emissive="#ffae3d"
+          emissiveIntensity={0.05}
+          roughness={0.7}
+          envMapIntensity={0.2}
           transparent
-          opacity={0.92}
+          opacity={0.85}
+        />
+      </mesh>
+      <mesh position={[0, 2.27, 0]}>
+        <sphereGeometry args={[0.05, 16, 12]} />
+        <meshBasicMaterial
+          ref={bulb}
+          color="#ffe9b0"
+          transparent
+          opacity={0}
+          toneMapped={false}
         />
       </mesh>
       <mesh castShadow position={[0, 2.47, 0]}>
@@ -267,37 +293,57 @@ export function Lamppost({
         <meshStandardMaterial color={iron} roughness={0.5} metalness={0.6} />
       </mesh>
       <mesh position={[0, 2.58, 0]}>
-        <sphereGeometry args={[0.03, 8, 6]} />
+        <sphereGeometry args={[0.03, 12, 8]} />
         <meshStandardMaterial color={iron} roughness={0.5} metalness={0.6} />
       </mesh>
 
+      {/* light: a soft downward spot makes the pool on the ground and lights the scene */}
+      <primitive object={target} position={[0.35, 0, 0.35]} />
+      <spotLight
+        ref={spot}
+        target={target}
+        position={[0, 2.18, 0]}
+        color="#ffc47a"
+        angle={0.62}
+        penumbra={1}
+        distance={7}
+        decay={1.4}
+        intensity={0}
+        castShadow
+        shadow-mapSize={[512, 512]}
+        shadow-bias={-0.0006}
+        shadow-normalBias={0.02}
+      />
       <pointLight
-        ref={light}
-        position={[0, 2.2, 0.05]}
-        color="#ffbe6b"
-        distance={6}
-        decay={1.6}
+        ref={fill}
+        position={[0, 2.27, 0.15]}
+        color="#ffcf8a"
+        distance={1.8}
+        decay={2}
         intensity={0}
       />
-      <sprite position={[0, 2.27, 0]} scale={[1.3, 1.3, 1]}>
+
+      {/* halo around the lantern + a faint light cone (mostly visible at night) */}
+      <sprite position={[0, 2.27, 0]} scale={[1.7, 1.7, 1]}>
         <spriteMaterial
           ref={halo}
           map={glow}
-          color="#ffc778"
+          color="#ffcb80"
           transparent
           opacity={0}
           depthWrite={false}
           blending={THREE.AdditiveBlending}
         />
       </sprite>
-      <mesh position={[0.25, 0.015, 0.25]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[2.6, 2.6]} />
+      <mesh position={[0, 1.15, 0]}>
+        <coneGeometry args={[0.62, 2.1, 40, 1, true]} />
         <meshBasicMaterial
-          ref={pool}
-          map={glow}
-          color="#ffb85c"
+          ref={beam}
+          color="#ffd08a"
+          alphaMap={beamFade}
           transparent
           opacity={0}
+          side={THREE.DoubleSide}
           depthWrite={false}
           blending={THREE.AdditiveBlending}
         />
@@ -306,16 +352,42 @@ export function Lamppost({
   )
 }
 
+const GLASS_OFF = new THREE.Color("#ffe2a8")
+const GLASS_LIT = new THREE.Color("#4a2c0c")
+
+/** Vertical fade for the light cone: bright at the lantern, gone at the ground. */
+function createBeamTexture() {
+  const canvas = document.createElement("canvas")
+  canvas.width = 4
+  canvas.height = 128
+  const ctx = canvas.getContext("2d")
+  if (ctx) {
+    const g = ctx.createLinearGradient(0, 0, 0, 128)
+    g.addColorStop(0, "#ffffff")
+    g.addColorStop(0.5, "#5a5a5a")
+    g.addColorStop(1, "#000000")
+    ctx.fillStyle = g
+    ctx.fillRect(0, 0, 4, 128)
+  }
+  return new THREE.CanvasTexture(canvas)
+}
+
 /* -------------------------------------------------------------------------- */
 /*                                    Tree                                    */
 /* -------------------------------------------------------------------------- */
 
+/** Soft, puffy canopy: overlapping smooth blobs in gentle greens. */
 const FOLIAGE: { pos: [number, number, number]; r: number; color: string }[] = [
-  { pos: [0, 0.35, 0], r: 0.58, color: "#5aa857" },
-  { pos: [0.38, 0.08, 0.12], r: 0.45, color: "#4e9a4d" },
-  { pos: [-0.36, 0.12, -0.05], r: 0.44, color: "#63b35d" },
-  { pos: [0.05, 0.75, -0.02], r: 0.4, color: "#6cbd63" },
-  { pos: [-0.05, 0.05, 0.35], r: 0.36, color: "#57a454" },
+  { pos: [0, 0.42, 0], r: 0.5, color: "#7cc47a" },
+  { pos: [0.36, 0.22, 0.08], r: 0.4, color: "#6fbb6f" },
+  { pos: [-0.36, 0.24, -0.02], r: 0.4, color: "#83cb80" },
+  { pos: [0.1, 0.2, 0.36], r: 0.36, color: "#78c276" },
+  { pos: [-0.12, 0.22, -0.34], r: 0.36, color: "#6db56c" },
+  { pos: [0.2, 0.72, 0.05], r: 0.33, color: "#8ed38a" },
+  { pos: [-0.2, 0.7, 0.02], r: 0.32, color: "#86ce83" },
+  { pos: [0.02, 0.92, -0.04], r: 0.26, color: "#97d993" },
+  { pos: [0.26, 0.05, -0.22], r: 0.28, color: "#66ad66" },
+  { pos: [-0.28, 0.02, 0.2], r: 0.27, color: "#6fb56e" },
 ]
 
 const LEAF_COUNT = 10
@@ -400,18 +472,28 @@ export function Tree({ envRef }: { envRef: RefObject<SceneEnv> }) {
       {...hoverHandlers}
     >
       <mesh castShadow position={[0, 0.55, 0]}>
-        <cylinderGeometry args={[0.08, 0.14, 1.1, 7]} />
-        <meshStandardMaterial color="#7a5236" roughness={1} flatShading />
+        <cylinderGeometry args={[0.075, 0.13, 1.1, 20]} />
+        <meshStandardMaterial color="#8a5c3e" roughness={0.9} />
       </mesh>
-      <mesh castShadow position={[0.15, 0.85, 0]} rotation={[0, 0, -0.7]}>
-        <cylinderGeometry args={[0.03, 0.05, 0.45, 6]} />
-        <meshStandardMaterial color="#7a5236" roughness={1} flatShading />
+      <mesh castShadow position={[0, 0.03, 0]} scale={[1, 0.35, 1]}>
+        <sphereGeometry args={[0.16, 20, 12]} />
+        <meshStandardMaterial color="#8a5c3e" roughness={0.9} />
+      </mesh>
+      <mesh castShadow position={[0.14, 0.86, 0]} rotation={[0, 0, -0.7]}>
+        <capsuleGeometry args={[0.035, 0.36, 6, 12]} />
+        <meshStandardMaterial color="#8a5c3e" roughness={0.9} />
       </mesh>
       <group ref={crown} position={[0, 1.2, 0]}>
         {FOLIAGE.map(({ pos, r, color }, i) => (
           <mesh key={i} castShadow receiveShadow position={pos}>
-            <icosahedronGeometry args={[r, 0]} />
-            <meshStandardMaterial color={color} roughness={0.9} flatShading />
+            <sphereGeometry args={[r, 32, 24]} />
+            <meshPhysicalMaterial
+              color={color}
+              roughness={0.85}
+              sheen={0.8}
+              sheenColor="#d8ffcf"
+              sheenRoughness={0.6}
+            />
           </mesh>
         ))}
       </group>
@@ -420,8 +502,8 @@ export function Tree({ envRef }: { envRef: RefObject<SceneEnv> }) {
         args={[undefined, undefined, LEAF_COUNT]}
         frustumCulled={false}
       >
-        <planeGeometry args={[0.07, 0.05]} />
-        <meshStandardMaterial color="#6cbd63" side={THREE.DoubleSide} roughness={0.9} />
+        <circleGeometry args={[0.035, 12]} />
+        <meshStandardMaterial color="#7cc47a" side={THREE.DoubleSide} roughness={0.9} />
       </instancedMesh>
     </group>
   )

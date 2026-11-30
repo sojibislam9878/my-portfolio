@@ -6,12 +6,15 @@ import * as THREE from "three"
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js"
 
 import { Character } from "./character"
+import { SkillClouds } from "./clouds"
+import { Flora } from "./flora"
 import { ISLAND_RADIUS, type SceneEnv } from "./layout"
 import { Bench, Fireflies, Island, Lamppost, Tree } from "./props"
 import type { Speech } from "./speech-bubble"
 import { createGlowTexture } from "./textures"
 
 export type HeroSceneProps = {
+  skills: string[]
   envRef: RefObject<SceneEnv>
   bubbleRef: RefObject<HTMLDivElement | null>
   speechRef: RefObject<Speech | null>
@@ -41,6 +44,7 @@ function World({
   speechRef,
   night,
   name,
+  skills,
 }: Omit<HeroSceneProps, "active">) {
   // The lamp follows the theme unless the visitor clicked it; an override only
   // applies to the theme it was made in, so switching themes resets it.
@@ -65,6 +69,8 @@ function World({
       />
       <Tree envRef={envRef} />
       <Fireflies envRef={envRef} glow={glow} />
+      <Flora envRef={envRef} glow={glow} />
+      <SkillClouds skills={skills} envRef={envRef} />
       <Suspense fallback={null}>
         <Character
           envRef={envRef}
@@ -187,7 +193,7 @@ function Atmosphere({
 /*                                   Camera                                   */
 /* -------------------------------------------------------------------------- */
 
-const LOOK_AT = new THREE.Vector3(0, 0.95, -0.2)
+const LOOK_AT = new THREE.Vector3(0, 1.55, -0.2)
 const VIEW_DIR = new THREE.Vector3(0, 0.3, 1).normalize()
 /** Width (metres) that must stay in frame: the island plus a little air. */
 const FIT_WIDTH = ISLAND_RADIUS * 2 + 0.2
