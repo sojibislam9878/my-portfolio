@@ -14,8 +14,8 @@ export type SpotName = "seat" | "benchFront" | "front" | "lamp" | "tree"
 
 /** Places the character stands (or sits) and which way it faces there. */
 export const SPOTS: Record<SpotName, { pos: THREE.Vector3; face: number }> = {
-  seat: { pos: new THREE.Vector3(BENCH.x + 0.05, 0, -0.66), face: 0 },
-  benchFront: { pos: new THREE.Vector3(BENCH.x + 0.05, 0, -0.12), face: 0 },
+  seat: { pos: new THREE.Vector3(BENCH.x, 0, -0.63), face: 0 },
+  benchFront: { pos: new THREE.Vector3(BENCH.x, 0, -0.3), face: 0 },
   front: { pos: new THREE.Vector3(-0.05, 0, 0.9), face: 0.15 },
   lamp: { pos: new THREE.Vector3(-0.85, 0, -0.1), face: -1.1 },
   tree: { pos: new THREE.Vector3(1.15, 0, -0.15), face: 0.9 },

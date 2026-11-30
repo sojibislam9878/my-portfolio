@@ -160,12 +160,13 @@ export function Chamber({ envRef }: { envRef: RefObject<SceneEnv> }) {
     g.position.copy(env.pod.center)
     g.scale.setScalar(env.pod.scale)
 
-    // Assembly: base rises -> glass grows up -> cap lands -> liquid fills -> cables.
+    // Assembly: base rises -> glass grows -> he drops in -> cap closes -> liquid fills -> cables.
     const baseK = smooth(f, 0.3, 0.55)
     const glassK = smooth(f, 0.45, 0.75)
-    const capK = smooth(f, 0.62, 0.86)
-    const fillK = smooth(f, 0.78, 1)
-    const cableK = smooth(f, 0.9, 1)
+    // The cap closes as soon as his head is below the rim (he settles at ~0.9).
+    const capK = smooth(f, 0.8, 0.9)
+    const fillK = smooth(f, 0.84, 0.98)
+    const cableK = smooth(f, 0.88, 1)
 
     if (base.current) {
       base.current.scale.set(baseK, Math.max(0.001, baseK), baseK)

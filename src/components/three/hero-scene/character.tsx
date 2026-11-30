@@ -484,7 +484,10 @@ export function Character({
     }
 
     // Falling (arms up, legs kicking) then floating curled up in the chamber.
-    if (env.fall > 0.02) {
+    // Scrolled while sitting: first rise and slide forward off the seat.
+    const leaveSeat = b.posture === "sit" ? smooth(env.fall, 0, 0.1) : 1
+    if (env.fall > 0.001 && leaveSeat < 1) T.hipsY = SEAT_DROP * (1 - leaveSeat)
+    if (env.fall > 0.02 && leaveSeat >= 1) {
       for (const joint of JOINTS) {
         const r = T.rot[joint]
         r[0] = r[1] = r[2] = 0
@@ -552,7 +555,19 @@ export function Character({
       const node = J[joint]
       if (node) node.rotation.set(c[0], c[1], c[2])
     }
-    C.hipsY = THREE.MathUtils.damp(C.hipsY, T.hipsY, b.walkBlend > 0.05 ? 16 : 5, dt)
+    C.hipsY = THREE.MathUtils.damp(C.hipsY, T.hipsY, b.walkBlend > 0.05 ? 16 : 7, dt)
+
+    // Sitting down / standing up: move between the stand spot and the seat in
+    // step with the hips, so straight legs never pass through the bench.
+    if (
+      !away &&
+      !b.walking &&
+      (b.posture === "sit" || ROUTINE[b.step].kind === "stand")
+    ) {
+      const seated = smooth(C.hipsY / SEAT_DROP, 0.05, 0.95)
+      b.pos.lerpVectors(SPOTS.benchFront.pos, SPOTS.seat.pos, seated)
+      b.rootTarget.copy(b.pos)
+    }
     C.smile = THREE.MathUtils.damp(C.smile, T.smile, 8, dt)
     C.brow = THREE.MathUtils.damp(C.brow, T.brow, 8, dt)
 
@@ -562,8 +577,16 @@ export function Character({
     env.islandMatrix.decompose(scratch.islandPos, scratch.islandQuat, scratch.islandScale)
     const si = scratch.islandScale.x
     scratch.yawQuat.setFromAxisAngle(scratch.up, b.yaw)
+    const jumpFrom =
+      away && b.posture === "sit"
+        ? scratch.q.lerpVectors(
+            SPOTS.seat.pos,
+            SPOTS.benchFront.pos,
+            1 - smooth(C.hipsY / SEAT_DROP, 0.05, 0.95)
+          )
+        : b.pos
     scratch.a
-      .copy(b.pos)
+      .copy(jumpFrom)
       .multiplyScalar(si)
       .applyQuaternion(scratch.islandQuat)
       .add(scratch.islandPos)

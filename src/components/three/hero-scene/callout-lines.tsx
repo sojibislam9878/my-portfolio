@@ -24,11 +24,9 @@ export function CalloutLines({ envRef }: { envRef: RefObject<SceneEnv> }) {
       const stage = env.dom.stage
       if (!stage || !svg.current) return
 
-      // Labels fade in whenever he has arrived; the lines only make sense when
-      // the labels sit beside the chamber (lg+). Below that they stack under it.
       const flag = String(env.arrived)
       if (stage.dataset.arrived !== flag) stage.dataset.arrived = flag
-      const show = env.arrived && window.innerWidth >= 1024
+      const show = env.arrived
       if (show !== arrived) {
         arrived = show
         svg.current.style.opacity = arrived ? "1" : "0"
